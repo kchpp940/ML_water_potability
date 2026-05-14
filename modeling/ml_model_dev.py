@@ -123,7 +123,7 @@ class ClassificationPipeline:
         elif preprocessor_type == "norm":
             preprocessor = Normalizer()
             preprocessor_params = {
-                "preprocessing__norm": ["l1", "l2", "max"],
+                "preprocessor__norm": ["l1", "l2", "max"],
             }
         elif preprocessor_type == "poly":
             preprocessor = PolynomialFeatures()
@@ -298,6 +298,33 @@ class ClassificationPipeline:
         self._set_pipeline_params(list_pipeline_params)
         return
 
+    def _validate_param_prefixes(self, pipeline_params):
+        """
+        Validate that all parameter prefixes match the pipeline step names.
+        This is a regression guard to prevent parameter naming errors.
+        """
+        step_names = set(name for name, _ in self.clf_pipeline.steps)
+        invalid_params = []
+        
+        for param_name in pipeline_params.keys():
+            if "__" in param_name:
+                prefix = param_name.split("__")[0]
+                if prefix not in step_names:
+                    invalid_params.append(
+                        f"  - '{param_name}': prefix '{prefix}' not in steps {sorted(step_names)}"
+                    )
+        
+        if invalid_params:
+            error_msg = (
+                "Parameter prefix mismatch detected!\n"
+                "The following parameters have prefixes that don't match any pipeline step:\n"
+                + "\n".join(invalid_params) + "\n"
+                "This will cause GridSearchCV to fail with 'Invalid parameter' errors."
+            )
+            raise ValueError(error_msg)
+        
+        return True
+
     def _set_pipeline_params(self, list_pipeline_params):
         """
         ---------
@@ -308,12 +335,14 @@ class ClassificationPipeline:
         """
         final_pipeline_params = {}
         for _index in range(len(list_pipeline_params)):
-            temp_pipeline_params = {
-                **final_pipeline_params,
-                **list_pipeline_params[_index],
-            }
-            final_pipeline_params = temp_pipeline_params
+            if list_pipeline_params[_index] is not None:
+                temp_pipeline_params = {
+                    **final_pipeline_params,
+                    **list_pipeline_params[_index],
+                }
+                final_pipeline_params = temp_pipeline_params
         self.clf_pipeline_params = final_pipeline_params
+        self._validate_param_prefixes(final_pipeline_params)
         return
 
 
