@@ -1,0 +1,119 @@
+data:
+  file_csv: "dataset/water_potability.csv"
+  test_size: 0.2
+  random_state: 42
+
+cross_validation:
+  n_splits: 5
+  shuffle: true
+  random_state: 4
+  scoring: "f1"
+
+imputers:
+  enabled:
+    - "knn"
+  available:
+    simple:
+      enabled: false
+      params:
+        strategy: ["mean", "median", "most_frequent"]
+    knn:
+      enabled: true
+      params:
+        n_neighbors: [5, 7]
+        weights: ["uniform", "distance"]
+    iterative:
+      enabled: false
+      params:
+        initial_strategy: ["mean", "median", "most_frequent"]
+        imputation_order: ["ascending", "descending"]
+
+preprocessors:
+  enabled:
+    - "std"
+    - "min_max"
+  available:
+    none:
+      enabled: true
+    std:
+      enabled: true
+      params: null
+    min_max:
+      enabled: true
+      params:
+        feature_range: [[1, 2]]
+        clip: [true]
+    norm:
+      enabled: false
+      params:
+        norm: ["l1", "l2", "max"]
+    poly:
+      enabled: false
+      params:
+        degree: [2]
+        interaction_only: [true, false]
+        include_bias: [true, false]
+    robust:
+      enabled: false
+      params: null
+
+transformers:
+  enabled:
+    - "none"
+  available:
+    none:
+      enabled: true
+    power_box_cox:
+      enabled: false
+      params: null
+    power_yeo_johnson:
+      enabled: false
+      params: null
+
+pca:
+  enabled: false
+  n_components_range: [2, 10]
+
+classifiers:
+  enabled:
+    - "log_reg"
+    - "random_forest"
+  available:
+    ada_boost:
+      enabled: false
+      params:
+        learning_rate: [0.5, 1, 1.5, 2]
+        n_estimators: [100, 200]
+    log_reg:
+      enabled: true
+      params:
+        penalty: ["l1", "l2", "elasticnet"]
+        class_weight: [null, "balanced"]
+        C: [0.1, 0.5, 1, 2]
+        l1_ratio: [0.1, 0.3, 0.5, 0.7, 0.9]
+    random_forest:
+      enabled: true
+      params:
+        n_estimators: [100, 250]
+        criterion: ["gini", "entropy"]
+        max_depth: [null, 10, 25]
+        min_samples_leaf: [1, 5, 10]
+        min_samples_split: [2, 3, 4]
+    svc:
+      enabled: false
+      params:
+        C: [0.5, 1, 1.5, 2]
+        kernel: ["linear", "poly", "rbf", "sigmoid"]
+        degree: [2, 3]
+    light_gbm:
+      enabled: false
+      params:
+        num_leaves: [15, 31, 63]
+        learning_rate: [0.1, 0.5, 1]
+        n_estimators: [100, 500]
+        reg_lambda: [0.1, 0.5, 1]
+        min_data_in_leaf: [10, 20, 30]
+
+output:
+  summary_file: "training_summary.json"
+  mlflow_experiment: "water_potability"
