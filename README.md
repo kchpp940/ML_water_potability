@@ -7,6 +7,36 @@
 * The dataset sample contains about 3.2K samples
 
 
+## 本地快速检查
+
+项目提供了一个开发者命令入口 `dev.py`，用于快速验证项目环境是否准备就绪：
+
+```bash
+# 一键健康检查（依赖 + 模型）
+python dev.py doctor
+
+# 只检查 Python 依赖
+python dev.py check-deps
+
+# 只检查模型目录
+python dev.py check-model
+
+# 显示 FastAPI 启动参数
+python dev.py start-info
+
+# 发送默认预测请求（需先启动服务）
+python dev.py send-request
+
+# 常见问题排查
+python dev.py troubleshoot
+```
+
+查看所有可用命令：
+```bash
+python dev.py --help
+```
+
+
 ## Repo Info
 * This repo contains a water potability Machine Learning FastAPI application deployment
 * For the MLOps, MLFlow has been utilized
@@ -15,7 +45,7 @@
 * For getting the latest model from the mlflow logs for production, use the script [get_model_for_production.py](get_model_for_production.py)
 * The python packages are listed in [requirements.txt](requirements.txt)
 * The docker container can be deployed using [Dockerfile](Dockerfile)
-* For training and logging the model, use the [modeling/ml_model_dev.py](modeling/ml_model_dev.py) script
+* For training and logging the model, use the [modeling/ml_model_dev.py](modeling/ml_model_dev.py)
 * The FastAPI app deployment code is in [app.py](app.py) script
 * To test the deployed FastAPI app on a local machine, the [test_post_request.py](test_post_request.py) script can be used
 
