@@ -1,21 +1,37 @@
 import os
 import sys
+import joblib
 import argparse
+import collections
 
 import mlflow
 import numpy as np
 
+import lightgbm as lgbm
+
+from sklearn.svm import SVC
+from sklearn.decomposition import PCA
 from sklearn.pipeline import Pipeline
-from sklearn.metrics import accuracy_score, f1_score
+from sklearn.linear_model import LogisticRegression
+from sklearn.experimental import enable_iterative_imputer
+from sklearn.metrics import accuracy_score, f1_score, make_scorer
+from sklearn.impute import KNNImputer, SimpleImputer, IterativeImputer
+from sklearn.ensemble import RandomForestClassifier, AdaBoostClassifier
 from sklearn.model_selection import (
+    cross_validate,
     GridSearchCV,
     KFold,
 )
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sklearn.preprocessing import (
+    StandardScaler,
+    MinMaxScaler,
+    Normalizer,
+    PolynomialFeatures,
+    PowerTransformer,
+    RobustScaler,
+)
 
 from data_utils import WaterPotabilityDataLoader
-from pipeline_components import ComponentRegistry, add_param_prefix
 
 
 def load_mlflow_model(dir_mlflow_model):
@@ -59,9 +75,33 @@ class ClassificationPipeline:
         imputer_type : str
             a string indicating the type of imputer to be used in the ML pipeline
         """
-        imputer, params = ComponentRegistry.get_imputer(imputer_type)
+
+        # setup parameter search space for different imputers
+        imputer, imputer_params = None, None
+        if imputer_type == "simple":
+            imputer = SimpleImputer()
+            imputer_params = {
+                "imputer__strategy": ["mean", "median", "most_frequent"],
+            }
+        elif imputer_type == "knn":
+            imputer = KNNImputer()
+            imputer_params = {
+                "imputer__n_neighbors": [5, 7],
+                "imputer__weights": ["uniform", "distance"],
+            }
+        elif imputer_type == "iterative":
+            imputer = IterativeImputer()
+            imputer_params = {
+                "imputer__initial_strategy": ["mean", "median", "most_frequent"],
+                "imputer__imputation_order": ["ascending", "descending"],
+            }
+        else:
+            print(f"unidentified option for arg, imputer_type: {imputer_type}")
+            sys.exit(0)
+
         self._imputer = imputer
-        self._imputer_params = add_param_prefix("imputer", params)
+        self._imputer_params = imputer_params
+        return
 
     def set_preprocessor(self, preprocessor_type):
         """
@@ -71,9 +111,39 @@ class ClassificationPipeline:
         preprocessor_type : str
             a string indicating the type of preprocessor to be used in the ML pipeline
         """
-        preprocessor, params = ComponentRegistry.get_preprocessor(preprocessor_type)
+        if preprocessor_type == "std":
+            preprocessor = StandardScaler()
+            preprocessor_params = None
+        elif preprocessor_type == "min_max":
+            # range must be positive for box-cox transformation
+            # so use min max scaler and make sure range is proper
+            # so use the same range even without that transformation
+            preprocessor = MinMaxScaler(feature_range=(1, 2), clip=True)
+            preprocessor_params = None
+        elif preprocessor_type == "norm":
+            preprocessor = Normalizer()
+            preprocessor_params = {
+                "preprocessing__norm": ["l1", "l2", "max"],
+            }
+        elif preprocessor_type == "poly":
+            preprocessor = PolynomialFeatures()
+            preprocessor_params = {
+                "preprocessor__degree": [2],
+                "preprocessor__interaction_only": [True, False],
+                "preprocessor__include_bias": [True, False],
+            }
+        elif preprocessor_type == "robust":
+            preprocessor = RobustScaler()
+            preprocessor_params = None
+        else:
+            print(
+                f"unidentified option for arg, preprocessor_type: {preprocessor_type}"
+            )
+            sys.exit(0)
+
         self._preprocessor = preprocessor
-        self._preprocessor_params = add_param_prefix("preprocessor", params)
+        self._preprocessor_params = preprocessor_params
+        return
 
     def set_transformer(self, transformer_type):
         """
@@ -82,15 +152,15 @@ class ClassificationPipeline:
         ---------
         transformer_type : str
             a string indicating the transformer type to be used in the ML pipeline
-        
-        Returns
-        -------
-        str or None
-            recommended preprocessor type for this transformer, if any
         """
-        transformer, params, recommended_preproc = ComponentRegistry.get_transformer(transformer_type)
-        self._transformer = transformer
-        return recommended_preproc
+        if transformer_type == "power_box_cox":
+            self._transformer = PowerTransformer(method="box-cox")
+        elif transformer_type == "power_yeo_johnson":
+            self._transformer = PowerTransformer(method="yeo-johnson")
+        else:
+            print(f"unidentified option for arg, transformer_type: {transformer_type}")
+            sys.exit(0)
+        return
 
     def set_pca(self, max_num_feats):
         """
@@ -100,9 +170,11 @@ class ClassificationPipeline:
         max_num_feats : int
             an integer indicating the maximum number of features in the dataset
         """
-        pca, params = ComponentRegistry.get_pca(max_num_feats)
-        self._pca = pca
-        self._pca_params = add_param_prefix("pca", params)
+        self._pca = PCA()
+        self._pca_params = {
+            "pca__n_components": np.arange(2, max_num_feats + 1),
+        }
+        return
 
     def set_classifier(self, classifier_type):
         """
@@ -112,38 +184,137 @@ class ClassificationPipeline:
         classifier_type : str
             a string indicating the type of classifier to be used in the ML pipeline
         """
-        classifier, params = ComponentRegistry.get_classifier(classifier_type)
+
+        # setup parameter search space for different classifiers
+        classifier, classifier_params = None, None
+        if classifier_type == "ada_boost":
+            classifier = AdaBoostClassifier()
+            classifier_params = {
+                "classifier__learning_rate": [0.5, 1, 1.5, 2, 2.5, 3],
+                "classifier__n_estimators": [100, 200, 500],
+            }
+        elif classifier_type == "log_reg":
+            classifier = LogisticRegression(max_iter=200, solver="saga")
+            classifier_params = {
+                "classifier__penalty": ["l1", "l2", "elasticnet"],
+                "classifier__class_weight": [None, "balanced"],
+                "classifier__C": [0.1, 0.5, 1, 2],
+                "classifier__l1_ratio": np.arange(0.1, 1, 0.1),
+            }
+        elif classifier_type == "random_forest":
+            classifier = RandomForestClassifier()
+            classifier_params = {
+                "classifier__n_estimators": [100, 250],
+                "classifier__criterion": ["gini", "entropy"],
+                "classifier__max_depth": [None, 10, 25, 50, 75],
+                "classifier__min_samples_leaf": [1, 5, 10, 20],
+                "classifier__min_samples_split": [2, 3, 4, 5],
+            }
+        elif classifier_type == "svc":
+            classifier = SVC()
+            classifier_params = {
+                "classifier__C": [0.5, 1, 1.5, 2, 2.5],
+                "classifier__kernel": ["linear", "poly", "rbf", "sigmoid"],
+                "classifier__degree": [2, 3, 4],
+            }
+        elif classifier_type == "light_gbm":
+            classifier = lgbm.LGBMClassifier(
+                boosting_type="gbdt", objective="binary", metric="auc", verbosity=-1
+            )
+            classifier_params = {
+                "classifier__num_leaves": [15, 31, 63, 127, 255],
+                "classifier__learning_rate": [0.1, 0.5, 1, 2],
+                "classifier__n_estimators": [100, 500, 1000],
+                "classifier__reg_lambda": [0.1, 0.5, 1],
+                "classifier__min_data_in_leaf": [10, 20, 30, 50],
+            }
+        else:
+            print(f"unidentified option for arg, classifier_type: {classifier_type}")
+            sys.exit(0)
+
         self._classifier = classifier
-        self._classifier_params = add_param_prefix("classifier", params)
+        self._classifier_params = classifier_params
+        return
 
     def build_pipeline(self):
-        steps = [("imputer", self._imputer)]
-        params_list = [self._imputer_params]
-
-        if self._preprocessor is not None:
-            steps.append(("preprocessor", self._preprocessor))
+        if self._pca == None:
+            if self._preprocessor == None:
+                self.clf_pipeline = Pipeline(
+                    [("imputer", self._imputer), ("classifier", self._classifier)]
+                )
+                list_pipeline_params = [self._imputer_params, self._classifier_params]
+            else:
+                if self._transformer == None:
+                    self.clf_pipeline = Pipeline(
+                        [
+                            ("imputer", self._imputer),
+                            ("preprocessor", self._preprocessor),
+                            ("classifier", self._classifier),
+                        ]
+                    )
+                else:
+                    self.clf_pipeline = Pipeline(
+                        [
+                            ("imputer", self._imputer),
+                            ("preprocessor", self._preprocessor),
+                            ("transformer", self._transformer),
+                            ("classifier", self._classifier),
+                        ]
+                    )
+                if self._preprocessor_params is not None:
+                    list_pipeline_params = [
+                        self._imputer_params,
+                        self._preprocessor_params,
+                        self._classifier_params,
+                    ]
+                else:
+                    list_pipeline_params = [
+                        self._imputer_params,
+                        self._classifier_params,
+                    ]
+        else:
+            # Preprocessing is a must for applying PCA
+            self.clf_pipeline = Pipeline(
+                [
+                    ("imputer", self._imputer),
+                    ("preprocessor", self._preprocessor),
+                    ("pca", self._pca),
+                    ("classifier", self._classifier),
+                ]
+            )
             if self._preprocessor_params is not None:
-                params_list.append(self._preprocessor_params)
-
-        if self._transformer is not None:
-            steps.append(("transformer", self._transformer))
-
-        if self._pca is not None:
-            steps.append(("pca", self._pca))
-            params_list.append(self._pca_params)
-
-        steps.append(("classifier", self._classifier))
-        params_list.append(self._classifier_params)
-
-        self.clf_pipeline = Pipeline(steps)
-        self._set_pipeline_params(params_list)
+                list_pipeline_params = [
+                    self._imputer_params,
+                    self._preprocessor_params,
+                    self._pca_params,
+                    self._classifier_params,
+                ]
+            else:
+                list_pipeline_params = [
+                    self._imputer_params,
+                    self._pca_params,
+                    self._classifier_params,
+                ]
+        self._set_pipeline_params(list_pipeline_params)
+        return
 
     def _set_pipeline_params(self, list_pipeline_params):
+        """
+        ---------
+        Arguments
+        ---------
+        list_pipeline_params : list
+            a list of dictionaries of pipeline params
+        """
         final_pipeline_params = {}
-        for params in list_pipeline_params:
-            if params is not None:
-                final_pipeline_params.update(params)
+        for _index in range(len(list_pipeline_params)):
+            temp_pipeline_params = {
+                **final_pipeline_params,
+                **list_pipeline_params[_index],
+            }
+            final_pipeline_params = temp_pipeline_params
         self.clf_pipeline_params = final_pipeline_params
+        return
 
 
 def train_model(
@@ -192,10 +363,17 @@ def train_model(
     # set the additional transformer if needed
     if transformer_type != "none":
         transformer_str = transformer_type
-        recommended_preproc = clf_pipeline.set_transformer(transformer_type)
-        if preprocessor_type == "none" and recommended_preproc is not None:
-            clf_pipeline.set_preprocessor(recommended_preproc)
-            preprocessor_str = recommended_preproc
+        if transformer_type == "power_box_cox":
+            # range must be positive for box-cox transformation
+            # so use min max scaler and make sure range is proper
+            clf_pipeline.set_preprocessor("min_max")
+            clf_pipeline.set_transformer(transformer_type)
+            preprocessor_str = "min_max"
+        else:
+            # std scaler for yeo-johnson transformation yields better results
+            clf_pipeline.set_preprocessor("std")
+            clf_pipeline.set_transformer(transformer_type)
+            preprocessor_str = "std"
 
     # to use PCA or not
     if is_pca == True:

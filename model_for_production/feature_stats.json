@@ -13,7 +13,7 @@
   "num_features": 9,
   "features": {
     "ph": {
-      "count": 2785,
+      "count": 3276,
       "nan_count": 491,
       "nan_ratio": 0.14987789987789987,
       "mean": 7.080794504276835,
@@ -93,7 +93,7 @@
       "common_range_high": 10.967152881398318
     },
     "Sulfate": {
-      "count": 2495,
+      "count": 3276,
       "nan_count": 781,
       "nan_ratio": 0.23840048840048841,
       "mean": 333.77577661081347,
@@ -153,7 +153,7 @@
       "common_range_high": 22.090048927593106
     },
     "Trihalomethanes": {
-      "count": 3114,
+      "count": 3276,
       "nan_count": 162,
       "nan_ratio": 0.04945054945054945,
       "mean": 66.39629294676803,
