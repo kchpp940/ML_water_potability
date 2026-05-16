@@ -32,6 +32,8 @@ from sklearn.preprocessing import (
 )
 
 from data_utils import WaterPotabilityDataLoader
+from preflight_checks import run_preflight_checks, PreflightCheckError
+from preflight_config import preflight_config
 
 
 def load_mlflow_model(dir_mlflow_model):
@@ -441,6 +443,21 @@ def train_model(
 
 
 def init_and_train_model(ARGS):
+    if preflight_config.enabled and not ARGS.skip_preflight:
+        try:
+            run_preflight_checks(
+                file_csv=ARGS.file_csv,
+                imputer_type=ARGS.imputer_type,
+                preprocessor_type=ARGS.preprocessor_type,
+                transformer_type=ARGS.transformer_type,
+                classifier_type=ARGS.classifier_type,
+                is_pca=bool(ARGS.is_pca),
+                raise_on_failure=True,
+            )
+        except PreflightCheckError as e:
+            print(str(e), file=sys.stderr)
+            sys.exit(1)
+
     water_pot_dataset = WaterPotabilityDataLoader(ARGS.file_csv)
     water_pot_dataset.read_csv_file()
     water_pot_dataset.split_data()
@@ -524,8 +541,38 @@ def main():
         choices=[0, 1],
         help="indicates if pca should be used in the ML model pipeline (0: False, 1: True)",
     )
+    parser.add_argument(
+        "--skip-preflight",
+        action="store_true",
+        default=False,
+        dest="skip_preflight_flag",
+        help="skip preflight checks before training (default: False, run checks)",
+    )
+    parser.add_argument(
+        "--skip_preflight",
+        type=int,
+        choices=[0, 1],
+        default=None,
+        dest="skip_preflight_deprecated",
+        help=argparse.SUPPRESS,
+    )
 
     ARGS, unparsed = parser.parse_known_args()
+
+    if ARGS.skip_preflight_deprecated is not None:
+        import warnings
+        warnings.warn(
+            "'--skip_preflight' is deprecated, use '--skip-preflight' instead",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        ARGS.skip_preflight = bool(ARGS.skip_preflight_deprecated)
+    else:
+        ARGS.skip_preflight = ARGS.skip_preflight_flag
+
+    del ARGS.skip_preflight_flag
+    del ARGS.skip_preflight_deprecated
+
     init_and_train_model(ARGS)
     return
 

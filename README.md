@@ -1,44 +1,6 @@
 # ML application for water potability classification
 
 
-## 🚀 Quick Start for Developers
-
-Use the unified developer entry script to set up and verify your environment:
-
-```bash
-# Install dependencies first
-pip install -r requirements.txt
-
-# Step 1: Check environment
-#   Hard checks (must pass): Python dependencies, model directory, dataset
-#   Port status (informational only, not an error):
-#     - Port available → ready to start
-#     - Port occupied → service may already be running, skip to test
-python dev_entry.py check
-
-# Step 2: Show start commands (local + Docker)
-python dev_entry.py start
-
-# Step 3: Copy and run the printed start command, e.g.:
-uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-
-# Step 4: Run smoke tests via test_post_request.py (server must be running)
-python dev_entry.py test
-
-# Other useful commands:
-python dev_entry.py config         # View current configuration
-python dev_entry.py troubleshoot # Show troubleshooting guide
-```
-
-After successful startup, access:
-- API endpoint: http://0.0.0.0:5000
-- Interactive docs: http://0.0.0.0:5000/docs
-
-Note: dev_entry.py is a thin wrapper that only checks, prompts, and delegates.
-It does NOT manage the server lifecycle - run the printed commands directly.
-Port being occupied is not an error — it may mean your service is already running.
-
-
 ## Dataset Info
 * The source of the dataset is the following [repo](https://github.com/MainakRepositor/Datasets/tree/master)
 * The task is a binary classification task to predict the water potability given the different feature measurements of the water quality
@@ -56,8 +18,6 @@ Port being occupied is not an error — it may mean your service is already runn
 * For training and logging the model, use the [modeling/ml_model_dev.py](modeling/ml_model_dev.py) script
 * The FastAPI app deployment code is in [app.py](app.py) script
 * To test the deployed FastAPI app on a local machine, the [test_post_request.py](test_post_request.py) script can be used
-* Unified developer entry point: [dev_entry.py](dev_entry.py)
-* Centralized configuration: [config.py](config.py)
 
 
 ## Docker deployment instructions on a local machine
