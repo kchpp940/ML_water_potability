@@ -40,40 +40,5 @@ docker run -p 5000:5000 -t fastapi_water_potability
 * To test the deployed FastAPI app on HuggingFace, use the [test_post_request.py](https://huggingface.co/spaces/abhishekrs4/ML_water_potability/blob/main/test_post_request.py) script in the HuggingFace repo since the endpoint is different
 
 
-## CI Quality Checks
-A lightweight CI quality check suite is provided to catch engineering configuration issues, script entry point problems, and documentation inconsistencies before committing.
-
-The check suite does not train models, it only validates the project structure and dependencies:
-
-* **Python Syntax Check** - Validates all `.py` files have valid Python syntax
-* **Script Import Check** - Two-tier check:
-  * *Light mode (default)*: Checks script existence and syntax only, no side effects
-  * *Deep mode* (`--deep-import`): Actually imports scripts in subprocess-isolated environment
-* **Model Directory Check** - Ensures `model_for_production/` contains all required files
-* **Prediction Sample Check** - Validates sample construction pipeline works correctly
-* **README Consistency Check** - Verifies all referenced files in README exist and commands are consistent
-
-### Usage
-
-Run all checks (with light import check):
-```
-python ci_checks.py
-```
-
-Run deep import check only (isolated subprocess, may have side effects):
-```
-python ci_checks.py --deep-import
-```
-
-Run a specific check only:
-```
-python ci_checks.py --only syntax    # Python syntax check only
-python ci_checks.py --only model     # Model directory check only
-python ci_checks.py --only sample    # Prediction sample check only
-python ci_checks.py --only readme    # README consistency check only
-```
-
-Exit code `0` means all checks passed, `1` means one or more checks failed.
-
 ## Documentation
 The documentation generated with sphinx is available in [docs/_build/html/index.html](docs/_build/html/index.html)

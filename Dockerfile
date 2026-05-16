@@ -19,4 +19,9 @@ COPY ./*.py .
 
 EXPOSE 5000
 
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "5000", "--reload"]
+ENV ENVIRONMENT=docker
+ENV API__HOST=0.0.0.0
+ENV API__PORT=5000
+ENV API__RELOAD=false
+
+CMD ["python", "run_api.py"]

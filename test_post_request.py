@@ -6,6 +6,7 @@ import numpy as np
 from sklearn.model_selection import train_test_split
 
 from modeling.data_utils import WaterPotabilityDataLoader
+from config import settings
 
 
 class NumpyEncoder(json.JSONEncoder):
@@ -23,7 +24,7 @@ def send_post_reqest(ARGS):
     X_test, Y_test = water_pot_dataset.get_data_from_data_frame(which_set="test")
     print(X_test.shape)
 
-    url = "http://0.0.0.0:5000/predict"
+    url = settings.test.api_url
     # the endpoint of the post request
 
     headers = {"Content-type": "application/json"}
@@ -41,19 +42,16 @@ def send_post_reqest(ARGS):
 
 
 def main():
-    file_csv = "dataset/water_potability.csv"
-    num_requests = 20
-
     parser = argparse.ArgumentParser(
         formatter_class=argparse.ArgumentDefaultsHelpFormatter
     )
 
     parser.add_argument(
-        "--file_csv", default=file_csv, type=str, help="full path to dataset csv file"
+        "--file_csv", default=settings.test.file_csv, type=str, help="full path to dataset csv file"
     )
     parser.add_argument(
         "--num_requests",
-        default=num_requests,
+        default=settings.test.num_requests,
         type=int,
         help="number of post requests to send",
     )

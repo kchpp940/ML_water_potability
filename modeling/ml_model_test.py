@@ -1,4 +1,8 @@
 import argparse
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import mlflow
 import numpy as np
@@ -6,6 +10,8 @@ from sklearn.metrics import classification_report
 
 from data_utils import WaterPotabilityDataLoader
 from ml_model_dev import load_mlflow_model
+
+from config import settings
 
 
 def test_ml_pipeline(ARGS):
@@ -21,19 +27,16 @@ def test_ml_pipeline(ARGS):
 
 
 def main():
-    file_csv = "dataset/water_potability.csv"
-    dir_mlflow_model = "model_for_production"
-
     parser = argparse.ArgumentParser(
         formatter_class=argparse.ArgumentDefaultsHelpFormatter
     )
 
     parser.add_argument(
-        "--file_csv", default=file_csv, type=str, help="full path to dataset csv file"
+        "--file_csv", default=settings.test.file_csv, type=str, help="full path to dataset csv file"
     )
     parser.add_argument(
         "--dir_mlflow_model",
-        default=dir_mlflow_model,
+        default=settings.test.dir_mlflow_model,
         type=str,
         help="full path to directory containing mlflow model",
     )

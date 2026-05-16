@@ -7,14 +7,38 @@ import numpy as np
 from fastapi import FastAPI
 from pydantic import BaseModel
 
-from config import settings
+from config import settings, Environment
 
-try:
-    path_mlflow_model = "./model_for_production/"
-    sklearn_pipeline = mlflow.sklearn.load_model(path_mlflow_model)
-except:
-    path_mlflow_model = "/data/model_for_production/"
-    sklearn_pipeline = mlflow.sklearn.load_model(path_mlflow_model)
+
+def _load_model():
+    if settings.environment == Environment.PRODUCTION:
+        path_candidates = [settings.api.production_model_path]
+    elif settings.environment == Environment.DOCKER:
+        path_candidates = [settings.api.docker_model_path]
+    else:
+        path_candidates = [settings.api.local_model_path, settings.api.docker_model_path]
+
+    last_exception = None
+    for path in path_candidates:
+        try:
+            return mlflow.sklearn.load_model(path)
+        except Exception as e:
+            last_exception = e
+            continue
+
+    if len(path_candidates) == 1:
+        raise RuntimeError(
+            f"Failed to load model in {settings.environment.value} environment. "
+            f"Expected path: {path_candidates[0]}. "
+            f"Check that the model is deployed to the correct location."
+        ) from last_exception
+    raise RuntimeError(
+        f"Failed to load model from any candidate path: {path_candidates}. "
+        f"Check that the model exists in at least one of these locations."
+    ) from last_exception
+
+
+sklearn_pipeline = _load_model()
 
 app = FastAPI()
 logging.basicConfig(level=logging.INFO)

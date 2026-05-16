@@ -31,7 +31,11 @@ from sklearn.preprocessing import (
     RobustScaler,
 )
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 from data_utils import WaterPotabilityDataLoader
+
+from config import settings
 
 
 def load_mlflow_model(dir_mlflow_model):
@@ -441,7 +445,11 @@ def train_model(
 
 
 def init_and_train_model(ARGS):
-    water_pot_dataset = WaterPotabilityDataLoader(ARGS.file_csv)
+    water_pot_dataset = WaterPotabilityDataLoader(
+        ARGS.file_csv,
+        test_size=settings.training.test_size,
+        random_state=settings.training.random_state,
+    )
     water_pot_dataset.read_csv_file()
     water_pot_dataset.split_data()
 
@@ -471,55 +479,47 @@ def init_and_train_model(ARGS):
 
 
 def main():
-    file_csv = "dataset/water_potability.csv"
-    classifier_type = "ada_boost"
-    imputer_type = "knn"
-    preprocessor_type = "none"
-    transformer_type = "none"
-    is_train = 1
-    is_pca = 0
-
     parser = argparse.ArgumentParser(
         formatter_class=argparse.ArgumentDefaultsHelpFormatter
     )
 
     parser.add_argument(
-        "--file_csv", default=file_csv, type=str, help="full path to dataset csv file"
+        "--file_csv", default=settings.training.file_csv, type=str, help="full path to dataset csv file"
     )
     parser.add_argument(
-        "--is_train", default=is_train, type=int, choices=[0, 1], help="to train or not"
+        "--is_train", default=settings.training.is_train, type=int, choices=[0, 1], help="to train or not"
     )
     parser.add_argument(
         "--classifier_type",
-        default=classifier_type,
+        default=settings.training.classifier_type,
         type=str,
         choices=["ada_boost", "log_reg", "random_forest", "svc", "light_gbm"],
         help="classifier to be used in the ML model pipeline",
     )
     parser.add_argument(
         "--imputer_type",
-        default=imputer_type,
+        default=settings.training.imputer_type,
         type=str,
         choices=["simple", "knn", "iterative"],
         help="imputer to be used in the ML model pipeline",
     )
     parser.add_argument(
         "--preprocessor_type",
-        default=preprocessor_type,
+        default=settings.training.preprocessor_type,
         type=str,
         choices=["none", "std", "min_max", "norm", "poly", "robust"],
         help="preprocessor to be used in the ML model pipeline",
     )
     parser.add_argument(
         "--transformer_type",
-        default=transformer_type,
+        default=settings.training.transformer_type,
         type=str,
         choices=["none", "power_box_cox", "power_yeo_johnson"],
         help="additional transformer to be used in the ML model pipeline",
     )
     parser.add_argument(
         "--is_pca",
-        default=is_pca,
+        default=settings.training.is_pca,
         type=int,
         choices=[0, 1],
         help="indicates if pca should be used in the ML model pipeline (0: False, 1: True)",
