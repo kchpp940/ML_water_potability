@@ -1,3 +1,4 @@
+import os
 import logging
 from typing import Union
 
@@ -8,11 +9,15 @@ from pydantic import BaseModel
 
 from config import settings
 
+try:
+    path_mlflow_model = "./model_for_production/"
+    sklearn_pipeline = mlflow.sklearn.load_model(path_mlflow_model)
+except:
+    path_mlflow_model = "/data/model_for_production/"
+    sklearn_pipeline = mlflow.sklearn.load_model(path_mlflow_model)
+
 app = FastAPI()
 logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
-sklearn_pipeline = None
 
 
 class WaterPotabilityDataItem(BaseModel):
@@ -25,20 +30,6 @@ class WaterPotabilityDataItem(BaseModel):
     Organic_carbon: Union[float, None] = np.nan
     Trihalomethanes: Union[float, None] = np.nan
     Turbidity: Union[float, None] = np.nan
-
-
-@app.on_event("startup")
-def load_model():
-    global sklearn_pipeline
-    model_paths = [settings.model_dir_local, settings.model_dir_docker]
-    for path in model_paths:
-        try:
-            sklearn_pipeline = mlflow.sklearn.load_model(path)
-            logger.info(f"Loaded model from {path}")
-            return
-        except Exception as e:
-            logger.warning(f"Failed to load model from {path}: {e}")
-    raise RuntimeError(f"Could not load model from any of: {model_paths}")
 
 
 def predict_pipeline(data_sample):

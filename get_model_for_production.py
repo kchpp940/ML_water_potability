@@ -3,8 +3,6 @@ import yaml
 import shutil
 import argparse
 
-from config import settings
-
 
 def get_model_for_prod(ARGS):
     dir_reg_models = os.path.join(ARGS.dir_mlflow_logs, "models", ARGS.model_name)
@@ -37,25 +35,29 @@ def get_model_for_prod(ARGS):
 
 
 def main():
+    model_name = "water_potability"
+    dir_mlflow_logs = "mlruns"
+    dir_model_for_prod = "model_for_production"
+
     parser = argparse.ArgumentParser(
         formatter_class=argparse.ArgumentDefaultsHelpFormatter
     )
 
     parser.add_argument(
         "--model_name",
-        default=settings.model_name,
+        default=model_name,
         type=str,
         help="for which model should the latest registered model should be picked for production",
     )
     parser.add_argument(
         "--dir_mlflow_logs",
-        default=settings.mlflow_logs_dir,
+        default=dir_mlflow_logs,
         type=str,
         help="full path to directory containing mlflow logs",
     )
     parser.add_argument(
         "--dir_model_for_prod",
-        default=settings.model_dir_local.rstrip("/"),
+        default=dir_model_for_prod,
         type=str,
         help="directory for model to be used for production",
     )
