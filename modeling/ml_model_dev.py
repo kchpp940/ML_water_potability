@@ -32,7 +32,6 @@ from sklearn.preprocessing import (
 )
 
 from data_utils import WaterPotabilityDataLoader
-from training_orchestrator import TrainingOrchestrator
 
 
 def load_mlflow_model(dir_mlflow_model):
@@ -343,8 +342,6 @@ def train_model(
     is_pca : bool
         a boolean indicating whether to use PCA or not in the ML pipeline
     """
-    from training_results import TrainingResult
-
     # get data arrays from the data frame for train and test sets
     X_train, Y_train = water_pot_dataset.get_data_from_data_frame(which_set="train")
     X_test, Y_test = water_pot_dataset.get_data_from_data_frame(which_set="test")
@@ -421,40 +418,30 @@ def train_model(
     test_f1 = f1_score(Y_test, Y_test_pred)
     test_acc = accuracy_score(Y_test, Y_test_pred)
 
-    result = TrainingResult(
-        model_name=classifier_type,
-        imputer_type=imputer_type,
-        preprocessor_type=preprocessor_str,
-        transformer_type=transformer_str,
-        classifier_type=classifier_type,
-        is_pca=is_pca,
-        best_params=cv_best_params,
-        cv_best_f1=cv_best_f1,
-        train_f1=train_f1,
-        train_acc=train_acc,
-        test_f1=test_f1,
-        test_acc=test_acc,
-        best_estimator=cv_best_estimator,
-        dataset_info={
-            "num_samples_train": X_train.shape[0],
-            "num_samples_test": X_test.shape[0],
-            "num_features": X_train.shape[1],
-        },
-    )
-    return result
+    print("\n" + "-" * 50)
+    # begin mlflow logging for the best estimator
+    mlflow.set_experiment("water_potability")
+    experiment = mlflow.get_experiment_by_name("water_potability")
+    print(f"Started mlflow logging for the best estimator")
+    model_log_str = f"{imputer_type}_{preprocessor_str}_{transformer_str}_{pca_str}_{classifier_type}"
+    with mlflow.start_run(experiment_id=experiment.experiment_id):
+        # log the model and the metrics
+        mlflow.sklearn.log_model(cv_best_estimator, model_log_str)
+        mlflow.log_params(cv_best_params)
+        mlflow.log_metric("cv_f1_score", cv_best_f1)
+        mlflow.log_metric("train_f1_score", train_f1)
+        mlflow.log_metric("train_acc_score", train_acc)
+        mlflow.log_metric("test_f1_score", test_f1)
+        mlflow.log_metric("test_acc_score", test_acc)
+    # end mlflow logging
+    mlflow.end_run()
+    print(f"Completed mlflow logging for the best estimator")
+    print("-" * 50)
+    return
 
 
-def prepare_dataset(file_csv: str):
-    """
-    加载并准备数据集，返回 WaterPotabilityDataLoader 对象，仅负责数据准备。
-
-    Args:
-        file_csv: CSV 文件路径
-
-    Returns:
-        WaterPotabilityDataLoader: 已加载并划分好的数据集对象
-    """
-    water_pot_dataset = WaterPotabilityDataLoader(file_csv)
+def init_and_train_model(ARGS):
+    water_pot_dataset = WaterPotabilityDataLoader(ARGS.file_csv)
     water_pot_dataset.read_csv_file()
     water_pot_dataset.split_data()
 
@@ -471,27 +458,16 @@ def prepare_dataset(file_csv: str):
     print("-" * 40)
     print(water_pot_dataset.df_train.head())
 
-    return water_pot_dataset
-
-
-def _train_with_dataset(
-    file_csv: str,
-    imputer_type: str,
-    preprocessor_type: str,
-    transformer_type: str,
-    classifier_type: str,
-    is_pca: bool = False,
-):
-    """供 TrainingOrchestrator 调用的训练函数，内部处理数据准备"""
-    dataset = prepare_dataset(file_csv)
-    return train_model(
-        dataset,
-        imputer_type,
-        preprocessor_type,
-        transformer_type,
-        classifier_type,
-        is_pca,
-    )
+    if ARGS.is_train:
+        train_model(
+            water_pot_dataset,
+            ARGS.imputer_type,
+            ARGS.preprocessor_type,
+            ARGS.transformer_type,
+            ARGS.classifier_type,
+            bool(ARGS.is_pca),
+        )
+    return
 
 
 def main():
@@ -550,23 +526,7 @@ def main():
     )
 
     ARGS, unparsed = parser.parse_known_args()
-
-    if not ARGS.is_train:
-        print("is_train=0, skipping training")
-        return
-
-    orchestrator = TrainingOrchestrator(
-        train_fn=_train_with_dataset,
-        experiment_name="water_potability",
-    )
-    orchestrator.run_single(
-        file_csv=ARGS.file_csv,
-        imputer_type=ARGS.imputer_type,
-        preprocessor_type=ARGS.preprocessor_type,
-        transformer_type=ARGS.transformer_type,
-        classifier_type=ARGS.classifier_type,
-        is_pca=bool(ARGS.is_pca),
-    )
+    init_and_train_model(ARGS)
     return
 
 
