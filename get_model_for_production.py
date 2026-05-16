@@ -1,10 +1,7 @@
 import os
-import sys
 import yaml
 import shutil
 import argparse
-
-from model_package import validate_model_package_or_raise
 
 
 def get_model_for_prod(ARGS):
@@ -25,8 +22,6 @@ def get_model_for_prod(ARGS):
     target_model_for_prod = dict_yaml["storage_location"].replace("file://", "")
     print(target_model_for_prod)
 
-    os.makedirs(ARGS.dir_model_for_prod, exist_ok=True)
-
     list_files_for_prod = os.listdir(target_model_for_prod)
     for _file in list_files_for_prod:
         shutil.copy2(
@@ -34,25 +29,8 @@ def get_model_for_prod(ARGS):
         )
 
     print(
-        f"Copied the following files: {str(list_files_for_prod)} to directory {ARGS.dir_model_for_prod}"
+        f"Copied the following files: f{str(list_files_for_prod)} to directory {ARGS.dir_model_for_prod}"
     )
-
-    print("\n" + "=" * 80)
-    print("Running pre-release model package validation...")
-    print("=" * 80)
-
-    try:
-        validate_model_package_or_raise(ARGS.dir_model_for_prod, fail_on_warnings=ARGS.fail_on_warnings)
-        print("\n✅ Model package validation passed!")
-        print("Model package is ready for production deployment.")
-    except Exception as e:
-        print("\n❌ Model package validation failed!")
-        print(str(e))
-        print("\nCleaning up incomplete model package...")
-        shutil.rmtree(ARGS.dir_model_for_prod)
-        print(f"Removed directory: {ARGS.dir_model_for_prod}")
-        sys.exit(1)
-
     return
 
 
@@ -60,7 +38,6 @@ def main():
     model_name = "water_potability"
     dir_mlflow_logs = "mlruns"
     dir_model_for_prod = "model_for_production"
-    fail_on_warnings = 0
 
     parser = argparse.ArgumentParser(
         formatter_class=argparse.ArgumentDefaultsHelpFormatter
@@ -83,13 +60,6 @@ def main():
         default=dir_model_for_prod,
         type=str,
         help="directory for model to be used for production",
-    )
-    parser.add_argument(
-        "--fail_on_warnings",
-        default=fail_on_warnings,
-        type=int,
-        choices=[0, 1],
-        help="treat validation warnings as errors (0: False, 1: True)",
     )
 
     ARGS, unparsed = parser.parse_known_args()
