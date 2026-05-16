@@ -42,3 +42,39 @@ docker run -p 5000:5000 -t fastapi_water_potability
 
 ## Documentation
 The documentation generated with sphinx is available in [docs/_build/html/index.html](docs/_build/html/index.html)
+
+
+## Local Development & Troubleshooting
+
+All default configurations (port, model paths, sample data) are centralized in [config.py](config.py).
+
+### Quick Start
+```bash
+# 1. Install dependencies
+pip install -r requirements.txt
+
+# 2. Prepare model (skip if model_for_production/ already exists)
+python get_model_for_production.py
+
+# 3. Start server (validates model dir before launching)
+python dev_server.py
+
+# 4. Quick smoke test
+python smoke_test.py
+
+# 5. Batch testing (optional)
+python test_post_request.py --num_requests 20
+```
+
+### Script Responsibilities
+| Script | Purpose |
+|--------|---------|
+| [config.py](config.py) | Single source of truth for all defaults |
+| [dev_server.py](dev_server.py) | Local dev entry: validate model dir + start uvicorn |
+| [smoke_test.py](smoke_test.py) | Quick health check using default sample |
+| [test_post_request.py](test_post_request.py) | Batch test with samples from dataset CSV |
+
+### Troubleshooting
+- If `dev_server.py` complains about missing model: run `python get_model_for_production.py`
+- If `smoke_test.py` can't connect: verify server is running on port 5000
+- Default port `5000` and paths are defined in [config.py](config.py)

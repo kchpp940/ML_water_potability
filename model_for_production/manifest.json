@@ -1,0 +1,116 @@
+{
+  "package_format_version": "1.0.0",
+  "model_name": "water_potability",
+  "model_version": "version-1",
+  "mlflow_run_id": "f1ba4997a7ef433bb5b3b7acb4656b7e",
+  "created_at": "2026-05-16T01:34:06.270048Z",
+  "description": "Water potability classification model - Existing model initialized with manifest",
+  "files": [
+    {
+      "filename": "MLmodel",
+      "size_bytes": 566,
+      "sha256": "9c6721218e0a73dd9a543e50c9673e16145917f84b2b786169d4b1e9bc704087",
+      "is_required": true
+    },
+    {
+      "filename": "model.pkl",
+      "size_bytes": 5939544,
+      "sha256": "6292948fc6d2313cc9b354b646309353f99dd385dcec698636566a3872c39b9b",
+      "is_required": true
+    },
+    {
+      "filename": "conda.yaml",
+      "size_bytes": 369,
+      "sha256": "1eacd38502009f56f080706d470029a00b0b81c04ddf2dffc44f31157b95e8c0",
+      "is_required": true
+    },
+    {
+      "filename": "python_env.yaml",
+      "size_bytes": 114,
+      "sha256": "b3a3ed94c47e609d77a89d15c1dfbaf1e595d537709dfd1df5ddcbac1cd287c2",
+      "is_required": true
+    },
+    {
+      "filename": "requirements.txt",
+      "size_bytes": 220,
+      "sha256": "e1b2829cf0081cc07e7aa49fcc53b1d85347e2c44674b80f28b9155c5d74f6bb",
+      "is_required": true
+    },
+    {
+      "filename": "feature_stats.json",
+      "size_bytes": 5408,
+      "sha256": "c08323fc5d093e6866ff7263b9fcc4832571298d3ce829556f9494f54fc958cb",
+      "is_required": false
+    }
+  ],
+  "features": [
+    {
+      "name": "ph",
+      "dtype": "float64",
+      "nullable": true,
+      "description": "Feature with mean=7.0808"
+    },
+    {
+      "name": "Hardness",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "Feature with mean=196.3695"
+    },
+    {
+      "name": "Solids",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "Feature with mean=22014.0925"
+    },
+    {
+      "name": "Chloramines",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "Feature with mean=7.1223"
+    },
+    {
+      "name": "Sulfate",
+      "dtype": "float64",
+      "nullable": true,
+      "description": "Feature with mean=333.7758"
+    },
+    {
+      "name": "Conductivity",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "Feature with mean=426.2051"
+    },
+    {
+      "name": "Organic_carbon",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "Feature with mean=14.2850"
+    },
+    {
+      "name": "Trihalomethanes",
+      "dtype": "float64",
+      "nullable": true,
+      "description": "Feature with mean=66.3963"
+    },
+    {
+      "name": "Turbidity",
+      "dtype": "float64",
+      "nullable": false,
+      "description": "Feature with mean=3.9668"
+    }
+  ],
+  "feature_order": [
+    "ph",
+    "Hardness",
+    "Solids",
+    "Chloramines",
+    "Sulfate",
+    "Conductivity",
+    "Organic_carbon",
+    "Trihalomethanes",
+    "Turbidity"
+  ],
+  "target_name": "Potability",
+  "metrics": {},
+  "tags": {}
+}
